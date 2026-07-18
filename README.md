@@ -21,9 +21,3 @@ deep-learning-projects/
     ├── README.md
     └── finetune_vs_rag_gemma.ipynb
 ```
-
-## Adding a new project
-
-1. Create a new subfolder named with the `word-word-word` convention (e.g. `weights-vs-context`).
-2. Add the notebook and a project-level `README.md`.
-3. Add a row to the table above.
