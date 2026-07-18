@@ -1,8 +1,6 @@
 # Deep Learning Projects
 
-A collection of deep learning experiments and projects — model fine-tuning,
-evaluation methodology, and applied NLP/RAG work, each documented as a
-standalone, reproducible notebook in its own subfolder.
+A collection of deep learning experiments and projects.
 
 ## Projects
 
