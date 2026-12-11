@@ -17,7 +17,8 @@ Paper: [arXiv:2505.20633](https://arxiv.org/abs/2505.20633). Official code:
    including the chat template tokens.
 2. **Sample Efficient Learning (SEL).** Each question gets a weight
    $S(x)=\lambda\cdot\exp[\log P(x)-\log P_0]\cdot\mathbb{1}\{P(x)>P_0\}$, with $\lambda=0.1$ and $P_0=e^3$.
-   Questions the model already finds easy are skipped, and surprising ones get exponentially larger weights.
+   Questions the model already finds easy are skipped. Above the threshold the weight grows in proportion to the
+   perplexity, that is, exponentially in the log-perplexity, so surprising questions count more.
    $S(x)$ is computed once with the original model and treated as a constant, as in the released code.
 3. **LoRA on two matrices.** Only rank-8 adapters on $W_q$ and $W_v$ are trained (2.3M parameters, 0.07% of the
    model), which is meant to limit forgetting. Adam, batch size 1, one pass over the questions, learning rate
@@ -67,8 +68,13 @@ oddly phrased questions, such as "how did seed drill helped farmres" (perplexity
 - **The paper's central claim holds here.** Training only on the questions made their hidden answers 32% less
   perplexing, and the effect extended to same-domain pairs the model never saw (37%).
 - **No sign of forgetting within this sweep.** Perplexity on general instructions fell rather than rose, and
-  larger step sizes up to 1e-4 improved every perplexity further. The notebook does not test why the control
-  improved.
+  larger step sizes up to 1e-4 improved every perplexity further. The sweep measures perplexities only, so
+  whether the generated answers stay good at larger steps is not checked.
+- **Part of the gain is not specific to agriculture.** The general control improved too (-15.5%, and more at
+  larger step sizes), and during training the perplexity drops early on questions not yet trained on. A likely
+  reason is that the adapter also learns the prompt format, since the official template has no system message.
+  The agriculture answers improved about twice as much as the control, so a domain-specific part remains, but
+  the notebook does not separate the two effects.
 - **Lower answer perplexity did not mean better generated answers.** ROUGE-Lsum on 32 answers fell slightly, and
   the examples in the notebook show answers in almost the same long style as before. With 32 short reference
   answers and a 64-token cap, this signal is noisy, but it is a reminder that perplexity of a reference answer
@@ -76,9 +82,6 @@ oddly phrased questions, such as "how did seed drill helped farmres" (perplexity
 - **Perplexity measures surprise in wording as well as content.** Since the highest SEL weights went to
   misspelled questions, the weighting rewards unusual phrasing as much as unfamiliar knowledge. Gradient
   clipping bounds how far any single question can move the model.
-- **Step size and clipping matter.** As noted in section 7 of the notebook, a separate run with
-  Qwen2.5-0.5B-Instruct at learning rate 1e-4 without gradient clipping halved the question perplexity but made
-  the hidden answers 2.5 times and the general control 4 times less likely, and the generated text degenerated.
 
 ## How to run
 
@@ -102,6 +105,9 @@ code. For this model on Agriculture the paper reports ROUGE-Lsum rising from 0.0
 
 - One model, one domain, one seed, and one run per learning rate.
 - Answer quality is measured only by ROUGE-Lsum on 32 answers. There is no human or LLM-judge evaluation.
+- Parts of the paper are not covered: the comparison with entropy-minimization methods (Tent, EATA, COME), the
+  benefit of SEL (no question was skipped, and the `USE_SEL = False` ablation is not run), LoRA versus updating
+  all parameters, and the online setting.
 - Output perplexity of a reference answer shows how likely the model finds it, not whether it would generate it.
 - Input perplexity includes the chat template tokens, as in the released code, so part of what is minimized is
   not the question itself.
@@ -115,6 +121,6 @@ code. For this model on Agriculture the paper reports ROUGE-Lsum rising from 0.0
 - Wang et al. (2021), *Tent: Fully Test-Time Adaptation by Entropy Minimization* (ICLR): adaptation to unlabeled
   test data by minimizing prediction entropy.
 - Hardt and Sun (2024), *Test-Time Training on Nearest Neighbors for Large Language Models* (ICLR): fine-tuning
-  on retrieved neighbours of each test input.
+  on retrieved neighbors of each test input.
 - Hu et al. (2022), *LoRA: Low-Rank Adaptation of Large Language Models* (ICLR): the adapters used for the
   updates.
